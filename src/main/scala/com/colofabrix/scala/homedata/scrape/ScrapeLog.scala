@@ -25,7 +25,7 @@ final case class ScrapeEntry(
 )
 
 final class ScrapeLog[F[_]: Async] private (
-  entries: Set[ScrapeEntry],
+  initialEntries: Set[ScrapeEntry],
   writeQueue: Queue[F, ScrapeEntry],
   path: Path,
 ) {
@@ -33,12 +33,18 @@ final class ScrapeLog[F[_]: Async] private (
   private val logger: Logger[F] =
     Slf4jLogger.getLogger[F]
 
+  private val entries: java.util.Set[ScrapeEntry] =
+    val set = java.util.concurrent.ConcurrentHashMap.newKeySet[ScrapeEntry]()
+    initialEntries.foreach(set.add)
+    set
+
   def contains(service: ScrapeService, timestamp: OffsetDateTime, entityId: String): Boolean =
     contains(ScrapeEntry(service, timestamp.withOffsetSameInstant(ZoneOffset.UTC), entityId))
 
   def logEntry(service: ScrapeService, timestamp: OffsetDateTime, entityId: String): F[Unit] =
     val entry = ScrapeEntry(service, timestamp.withOffsetSameInstant(ZoneOffset.UTC), entityId)
-    if !contains(entry) then
+    
+    if entries.add(entry) then
       logger.trace(s"Queueing Scrape Log entry ${entry}") >>
       writeQueue.offer(entry)
     else

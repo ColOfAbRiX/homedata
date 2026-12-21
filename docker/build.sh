@@ -47,7 +47,9 @@ IVY2_LOCAL_DIR="${REPO_ROOT}/.ivy2-local"
 rm -rf "$IVY2_LOCAL_DIR"
 
 if [[ "$LOCAL_CACHE" == "true" ]]; then
-  IVY2_SOURCE="${IVY2_LOCAL:-$HOME/.ivy2/local}"
+  SBT_IVY_HOME="$(sed -nre 's/.*-Dsbt\.ivy\.home=([^[:space:]]+).*/\1/p' /etc/sbt/sbtopts 2>/dev/null | head -n 1 || true)"
+  IVY2_SOURCE="${IVY2_LOCAL:-${SBT_IVY_HOME:+${SBT_IVY_HOME}/local}}"
+  IVY2_SOURCE="${IVY2_SOURCE:-$HOME/.ivy2/local}"
   if [[ ! -d "$IVY2_SOURCE" ]]; then
     echo "Local ivy2 cache not found at: $IVY2_SOURCE"
     echo "Set IVY2_LOCAL env var to override the path."

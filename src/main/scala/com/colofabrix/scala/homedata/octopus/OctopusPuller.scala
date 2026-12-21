@@ -1,6 +1,6 @@
 package com.colofabrix.scala.homedata.octopus
 
-import cats.effect.{ IO, Resource }
+import cats.effect.{ IO, Ref, Resource }
 import cats.implicits.given
 import com.colofabrix.scala.cuttlefish.*
 import com.colofabrix.scala.cuttlefish.models.*
@@ -8,14 +8,18 @@ import com.colofabrix.scala.homedata.models.DataEntry
 import com.colofabrix.scala.homedata.octopus.OctopusConfig.config.*
 import com.colofabrix.scala.homedata.scrape.{ ScrapeLog, ScrapeService }
 import com.colofabrix.scala.homedata.utils.fs2logging.*
-import com.colofabrix.scala.homedata.utils.pipes.*
 import com.colofabrix.scala.timeflux.measures.*
 import java.time.*
+import java.util.concurrent.TimeUnit
+import scala.concurrent.duration.*
 import org.typelevel.log4cats.Logger
 import org.typelevel.log4cats.slf4j.Slf4jLogger
 
-final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLog: ScrapeLog[IO])
-  extends CuttlefishDSL, CuttlefishStreamDSL {
+final class OctopusPuller private (
+  octopusClient: CuttlefishClient[IO],
+  scrapeLog: ScrapeLog[IO],
+  pagePacer: PagePacer,
+) {
 
   private enum OctopusProduct(val value: String) {
     case Electricity extends OctopusProduct("electricity")
@@ -44,7 +48,6 @@ final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLo
       .flatMap { (gapFrom, gapTo) =>
         octopusProductRequest(product, gapFrom, gapTo)
       }
-      .through(throttle(OctopusConfig.config.requestsPerSec))
       .onFinalize {
         logger.info(s"Completed pull of Octopus ${product.value}")
       }
@@ -60,36 +63,52 @@ final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLo
   ): fs2.Stream[IO, OctopusReading] =
     product match {
       case OctopusProduct.Gas =>
-        octopusClient
-          .streamGasMeterConsumption(
-            GasMeterConsumptionRequest(
-              mprn = OctopusConfig.config.gasMprn,
-              serial = OctopusConfig.config.gasSerial,
-              fromDate = Some(from),
-              toDate = Some(to),
-              pageSize = Some(OctopusConfig.config.pageSize),
-              groupBy = None,
-              orderBy = None,
-              pageNumber = None,
-            ),
+        val pageSize = Some(OctopusConfig.config.pageSize)
+
+        val request =
+          GasMeterConsumptionRequest(
+            mprn = OctopusConfig.config.gasMprn,
+            serial = OctopusConfig.config.gasSerial,
+            fromDate = Some(from),
+            toDate = Some(to),
+            pageSize = pageSize,
+            groupBy = None,
+            orderBy = None,
+            pageNumber = None,
+          )
+
+        OctopusPuller
+          .pagedConsumption[GasMeterConsumptionRequest](
+            request,
+            (r, pageNumber) => PageNumber.refined[IO](pageNumber).map(page => r.copy(pageNumber = Some(page))),
+            octopusClient.gasMeterConsumption,
+            pagePacer,
           )
           .map {
             case MeterConsumption(consumption, intervalStart, _) =>
               OctopusReading.GasReading(intervalStart, consumption.value)
           }
       case OctopusProduct.Electricity =>
-        octopusClient
-          .streamElectricityMeterConsumption(
-            ElectricityMeterConsumptionRequest(
-              mpan = OctopusConfig.config.electricityMpan,
-              serial = OctopusConfig.config.electricitySerial,
-              fromDate = Some(from),
-              toDate = Some(to),
-              pageSize = Some(OctopusConfig.config.pageSize),
-              groupBy = None,
-              orderBy = None,
-              pageNumber = None,
-            ),
+        val pageSize = Some(OctopusConfig.config.pageSize)
+
+        val request =
+          ElectricityMeterConsumptionRequest(
+            mpan = OctopusConfig.config.electricityMpan,
+            serial = OctopusConfig.config.electricitySerial,
+            fromDate = Some(from),
+            toDate = Some(to),
+            pageSize = pageSize,
+            groupBy = None,
+            orderBy = None,
+            pageNumber = None,
+          )
+
+        OctopusPuller
+          .pagedConsumption[ElectricityMeterConsumptionRequest](
+            request,
+            (r, pageNumber) => PageNumber.refined[IO](pageNumber).map(page => r.copy(pageNumber = Some(page))),
+            octopusClient.electricityMeterConsumption,
+            pagePacer,
           )
           .map {
             case MeterConsumption(consumption, intervalStart, _) =>
@@ -104,8 +123,7 @@ final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLo
   ): fs2.Stream[IO, (OffsetDateTime, OffsetDateTime)] =
     fs2.Stream.emits {
       val missingSlots =
-        Iterator
-          .iterate(from)(_.plusMinutes(30))
+        Iterator.iterate(from)(_.plusMinutes(30))
           .takeWhile(_.isBefore(to))
           .toList
           .filterNot { slot =>
@@ -116,7 +134,7 @@ final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLo
     }
 
   private def groupContiguousSlots(slots: List[OffsetDateTime]): List[(OffsetDateTime, OffsetDateTime)] =
-    slots match
+    slots match {
       case Nil =>
         Nil
       case head :: tail =>
@@ -133,6 +151,7 @@ final class OctopusPuller private (octopusClient: CuttlefishClient[IO], scrapeLo
             (gapFrom, gapTo.plusMinutes(30))
           }
           .reverse
+    }
 
 }
 
@@ -143,11 +162,39 @@ object OctopusPuller {
 
   def apply(cuttlefishClient: CuttlefishClient[IO], scrapeLog: ScrapeLog[IO]): IO[OctopusPuller] =
     for
-      _     <- logger.info(s"Initializing Octopus puller...")
-      _     <- logger.debug(s"Octopus configuration: ${OctopusConfig.config}")
-      _     <- cuttlefishClient.setApiKey(OctopusConfig.config.apiKey)
-      result = new OctopusPuller(cuttlefishClient, scrapeLog)
-      _     <- logger.info(s"Initialized Octopus puller")
+      _         <- logger.info(s"Initializing Octopus puller...")
+      _         <- logger.debug(s"Octopus configuration: ${OctopusConfig.config}")
+      _         <- cuttlefishClient.setApiKey(OctopusConfig.config.apiKey)
+      pagePacer <- PagePacer.make(OctopusConfig.config.requestsPerSec)
+      result     = new OctopusPuller(cuttlefishClient, scrapeLog, pagePacer)
+      _         <- logger.info(s"Initialized Octopus puller")
     yield result
+
+  private[octopus] def pagedConsumption[R](
+    request: R,
+    withPage: (R, Int) => IO[R],
+    fetch: R => IO[PaginatedResponse[MeterConsumption]],
+    pagePacer: PagePacer,
+  ): fs2.Stream[IO, MeterConsumption] =
+    def fetchPage(pageNumber: Int): IO[PaginatedResponse[MeterConsumption]] =
+      withPage(request, pageNumber).flatMap { pageRequest =>
+        pagePacer.acquire >> fetch(pageRequest)
+      }
+
+    fs2.Stream.eval(fetchPage(1)).flatMap { first =>
+      val firstResults = fs2.Chunk.from(first.results)
+      val totalCount   = first.count.value
+      val pageSize     = first.results.size
+
+      if totalCount <= pageSize || pageSize == 0 then
+        fs2.Stream.chunk(firstResults)
+      else
+        val totalPages = Math.ceil(totalCount.toDouble / pageSize).toInt
+        val remainingPages =
+          fs2.Stream.range(2, totalPages + 1)
+            .evalMap(fetchPage)
+            .flatMap(r => fs2.Stream.emits(r.results))
+        fs2.Stream.chunk(firstResults) ++ remainingPages
+    }
 
 }

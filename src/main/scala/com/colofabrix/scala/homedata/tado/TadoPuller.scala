@@ -22,7 +22,7 @@ class TadoPuller private (tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO]
     fs2.Stream
       .unfold(from.toLocalDate)(generateNextDate(to))
       .flatMap(collectRoomIds)
-      .filter((date, roomId) => !scrapeLog.contains(ScrapeService.Tado, toTimestamp(date), roomId.toString))
+      .filter((date, roomId) => !alreadyPulled(date, roomId))
       .through(throttle(TadoConfig.config.requestsPerSec))
       .map(pullRoom)
       .parJoinUnbounded
@@ -49,6 +49,11 @@ class TadoPuller private (tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO]
         readings <- ReportConverter.convert(state.rooms(roomId), report)
       } yield readings
     }
+
+  private def alreadyPulled(date: LocalDate, roomId: Int): Boolean =
+    val timestamp = toTimestamp(date)
+    scrapeLog.contains(ScrapeService.Tado, timestamp, roomId.toString) ||
+      scrapeLog.contains(ScrapeService.Tado, timestamp, state.rooms(roomId))
 
   private def toTimestamp(date: LocalDate): OffsetDateTime =
     date
