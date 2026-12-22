@@ -2,22 +2,22 @@ import org.typelevel.scalacoptions.ScalacOptions
 import sbtassembly.AssemblyPlugin.autoImport._
 import sbtassembly.MergeStrategy
 
-val scala3Version = "3.8.4"
+val scala3Version = "3.10.1"
 
-val catsEffectVersion     = "3.6.1"
+val catsEffectVersion     = "3.7.1"
 val catsVersion           = "2.13.0"
-val circeCoreVersion      = "0.14.13"
+val circeCoreVersion      = "0.14.17"
 val cuttlefishVersion     = "2.0.0"
-val declineVersion        = "2.5.0"
+val declineVersion        = "2.6.2"
 val declinioVersion       = "2.0.0"
-val fs2ThrottlerVersion   = "1.0.14"
-val fs2Version            = "3.12.0"
+val fs2ThrottlerVersion   = "1.0.16"
+val fs2Version            = "3.16.0"
 val h4sblVersion          = "1.2.0"
-val http4sClientVersion   = "0.23.30"
-val log4catsVersion       = "2.7.1"
-val logbackClassicVersion = "1.5.18"
-val pureconfigVersion     = "0.17.9"
-val scalatestVersion      = "3.2.19"
+val http4sClientVersion   = "0.23.39"
+val log4catsVersion       = "2.8.0"
+val logbackClassicVersion = "1.6.10"
+val pureconfigVersion     = "0.17.12"
+val scalatestVersion      = "3.2.20"
 val tado4sVersion         = "2.0.0"
 val timefluxVersion       = "2.0.0"
 
@@ -73,7 +73,6 @@ lazy val root =
       semanticdbVersion                := scalafixSemanticdb.revision,
       assembly / mainClass             := Some("com.colofabrix.scala.homedata.Main"),
       assembly / assemblyJarName       := s"homedata_${version.value}_${scalaVersion.value}.jar",
-      assembly / test                  := {},
       assembly / assemblyMergeStrategy := {
         case "module-info.class"                     => MergeStrategy.discard
         case "META-INF/versions/9/module-info.class" => MergeStrategy.discard
