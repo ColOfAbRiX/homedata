@@ -24,22 +24,26 @@ object OctopusConfig {
       .loadOrThrow[OctopusConfig]
 
   given ConfigReader[Mpan] =
-    ConfigReader.fromStringOpt: str =>
+    ConfigReader.fromStringOpt { str =>
       Mpan.refined[Either[Throwable, *]](str).toOption
+    }
 
   given ConfigReader[Mprn] =
-    ConfigReader.fromStringOpt: str =>
+    ConfigReader.fromStringOpt { str =>
       Mprn.refined[Either[Throwable, *]](str).toOption
+    }
 
   given ConfigReader[MeterSerial] =
-    ConfigReader.fromStringOpt: str =>
+    ConfigReader.fromStringOpt { str =>
       MeterSerial.refined[Either[Throwable, *]](str).toOption
+    }
 
   given ConfigReader[PageSize] =
-    ConfigReader.fromStringOpt: str =>
-      for {
+    ConfigReader.fromStringOpt { str =>
+      for
         int  <- str.toIntOption
         page <- PageSize.refined[Either[Throwable, *]](int).toOption
-      } yield page
+      yield page
+    }
 
 }

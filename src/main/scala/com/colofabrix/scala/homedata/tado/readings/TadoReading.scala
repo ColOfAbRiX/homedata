@@ -37,23 +37,24 @@ object TadoReading {
     setTemperature: Option[Double] = None,
     temperature: Option[Double] = None,
     windowOpen: Option[Boolean] = None,
-  ) = TadoReading(
-    time,
-    room,
-    atHome,
-    heatingModulation,
-    humidity,
-    isOff,
-    manualSet,
-    outsideState,
-    outsideSun,
-    outsideTemperature,
-    setTemperature,
-    temperature,
-    windowOpen,
-  )
+  ): TadoReading =
+    TadoReading(
+      time,
+      room,
+      atHome,
+      heatingModulation,
+      humidity,
+      isOff,
+      manualSet,
+      outsideState,
+      outsideSun,
+      outsideTemperature,
+      setTemperature,
+      temperature,
+      windowOpen,
+    )
 
-  given TimefluxSerializable[TadoReading] with
+  given TimefluxSerializable[TadoReading] with {
 
     override def toMeasure(reading: TadoReading): Measure =
       val room = MeasureTag("room", reading.room.getOrElse("NO-ROOM"))
@@ -80,7 +81,9 @@ object TadoReading {
         time = reading.time.getOrElse(OffsetDateTime.MAX),
       )
 
-  given Show[TadoReading] with
+  }
+
+  given Show[TadoReading] with {
 
     def show(tadoReading: TadoReading): String =
       List
@@ -94,7 +97,10 @@ object TadoReading {
         }
         .mkString("TadoReading(", ", ", ")")
 
-  given Monoid[TadoReading] with
+  }
+
+  given Monoid[TadoReading] with {
+
     def empty: TadoReading =
       TadoReading.build()
 
@@ -114,6 +120,8 @@ object TadoReading {
         temperature = (x.temperature, y.temperature).readingsAvg,
         windowOpen = (x.windowOpen, y.windowOpen).readingsLast,
       )
+
+  }
 
   extension [A](self: (Option[A], Option[A])) {
 

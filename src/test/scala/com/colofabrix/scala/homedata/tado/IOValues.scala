@@ -13,10 +13,10 @@ import cats.effect.unsafe.IORuntime
 trait IOValues {
   self: Suite =>
 
-  implicit private val testRuntime: IORuntime =
+  private given testRuntime: IORuntime =
     cats.effect.unsafe.implicits.global
 
-  implicit class IOValuesExtractors[+A](self: IO[A]):
+  extension [A](self: IO[A]) {
 
     /** The success value contained in the monad */
     def result(timeout: FiniteDuration = 30.seconds): A =
@@ -46,5 +46,7 @@ trait IOValues {
         .getOrElse {
           fail("Timeout while waiting for operation to complete")
         }
+
+  }
 
 }

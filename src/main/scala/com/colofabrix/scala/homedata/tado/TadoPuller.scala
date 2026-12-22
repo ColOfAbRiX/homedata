@@ -15,7 +15,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 class TadoPuller private (tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO], state: TadoPuller.TadoState) {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def pullReadings(from: OffsetDateTime, to: OffsetDateTime): fs2.Stream[IO, DataEntry] =
@@ -33,7 +33,7 @@ class TadoPuller private (tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO]
       .onFinalize(logger.info("Completed pull of Tado data"))
 
   private def generateNextDate(to: OffsetDateTime)(current: LocalDate): Option[(LocalDate, LocalDate)] =
-    if (current.isBefore(to.toLocalDate) || current.isEqual(to.toLocalDate)) then
+    if current.isBefore(to.toLocalDate) || current.isEqual(to.toLocalDate) then
       Some(current, current.plusDays(1))
     else
       None
@@ -43,17 +43,17 @@ class TadoPuller private (tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO]
 
   private def pullRoom(date: LocalDate, roomId: Int): fs2.Stream[IO, TadoReading] =
     fs2.Stream.evals {
-      for {
+      for
         _        <- logger.info(s"Pulling Tado Room data for date=$date, roomId=$roomId")
         report   <- tadoClient.getZoneDayReport(state.homeId, roomId, date)
         readings <- ReportConverter.convert(state.rooms(roomId), report)
-      } yield readings
+      yield readings
     }
 
   private def alreadyPulled(date: LocalDate, roomId: Int): Boolean =
     val timestamp = toTimestamp(date)
     scrapeLog.contains(ScrapeService.Tado, timestamp, roomId.toString) ||
-      scrapeLog.contains(ScrapeService.Tado, timestamp, state.rooms(roomId))
+    scrapeLog.contains(ScrapeService.Tado, timestamp, state.rooms(roomId))
 
   private def toTimestamp(date: LocalDate): OffsetDateTime =
     date
@@ -69,7 +69,7 @@ object TadoPuller {
     rooms: Map[Int, String],
   )
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def apply(tadoClient: Tado4sClient[IO], scrapeLog: ScrapeLog[IO]): IO[TadoPuller] =
@@ -80,7 +80,9 @@ object TadoPuller {
       account     <- tadoClient.getAccountInfo()
       homeId       = account.homes.head.id
       zones       <- tadoClient.getHomeZones(homeId)
-      _           <- logger.info(s"Initialized Tado puller: account=${account.email}, homeId=$homeId, zones=${zones.map(_.id)}")
+      _           <- logger.info(
+                       s"Initialized Tado puller: account=${account.email}, homeId=$homeId, zones=${zones.map(_.id)}",
+                     )
       initialState = TadoState(homeId, buildRoomsList(zones))
       result       = new TadoPuller(tadoClient, scrapeLog, initialState)
     yield result

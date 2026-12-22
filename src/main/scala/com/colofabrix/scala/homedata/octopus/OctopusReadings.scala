@@ -7,12 +7,13 @@ sealed trait OctopusReading
 
 object OctopusReading {
 
-  given TimefluxSerializable[OctopusReading] with
+  given TimefluxSerializable[OctopusReading] with {
     override def toMeasure(reading: OctopusReading): Measure =
       reading match {
         case er: ElectricityReading => er.toMeasure
         case gr: GasReading         => gr.toMeasure
       }
+  }
 
   final case class ElectricityReading(
     time: OffsetDateTime,
@@ -21,7 +22,7 @@ object OctopusReading {
 
   object ElectricityReading {
 
-    given TimefluxSerializable[ElectricityReading] with
+    given TimefluxSerializable[ElectricityReading] with {
       override def toMeasure(reading: ElectricityReading): Measure =
         Measure(
           name = "electricity",
@@ -29,6 +30,7 @@ object OctopusReading {
           tags = Vector.empty,
           time = reading.time,
         )
+    }
 
   }
 
@@ -39,7 +41,7 @@ object OctopusReading {
 
   object GasReading {
 
-    given TimefluxSerializable[GasReading] with
+    given TimefluxSerializable[GasReading] with {
       override def toMeasure(reading: GasReading): Measure =
         Measure(
           name = "gas",
@@ -47,6 +49,7 @@ object OctopusReading {
           tags = Vector.empty,
           time = reading.time,
         )
+    }
 
   }
 

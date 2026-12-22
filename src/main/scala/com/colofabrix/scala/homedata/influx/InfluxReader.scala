@@ -12,7 +12,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 final class InfluxReader(timefluxClient: TimefluxClient[IO], orgId: String) extends TimefluxDSL {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def query(query: String): IO[fs2.Stream[IO, ResultRow]] =
@@ -25,7 +25,7 @@ final class InfluxReader(timefluxClient: TimefluxClient[IO], orgId: String) exte
 
 object InfluxReader extends TimefluxDSL {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   private lazy val orgName =

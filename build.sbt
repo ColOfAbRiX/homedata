@@ -26,28 +26,28 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 Global / tpolecatExcludeOptions ++= Set(ScalacOptions.warnUnusedLocals)
 Global / tpolecatExcludeOptions ++= Set(ScalacOptions.warnUnusedImports)
-Test / tpolecatScalacOptions     := Set.empty
+Test / tpolecatScalacOptions    := Set.empty
 
 addCommandAlias(
   "styleApply",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll; session clear; scalafmtAll",
+  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll; session clear; dixtraFormatAll",
 )
 addCommandAlias(
   "styleCheck",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll --check; session clear; scalafmtCheckAll",
+  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll --check; session clear; dixtraCheckAll",
 )
 
 lazy val root =
   project
     .in(file("."))
     .settings(
-      name                 := "homedata",
-      version              := "0.2.1",
-      organization         := "com.colofabrix.scala",
-      scalaVersion         := scala3Version,
-      scalacOptions        += "-preview",
+      name          := "homedata",
+      version       := "0.2.1",
+      organization  := "com.colofabrix.scala",
+      scalaVersion  := scala3Version,
+      scalacOptions += "-preview",
       libraryDependencies ++= List(
-        "ch.qos.logback"         % "logback-classic"    % logbackClassicVersion % Runtime,
+        "ch.qos.logback"        % "logback-classic"     % logbackClassicVersion % Runtime,
         "co.fs2"                %% "fs2-core"           % fs2Version,
         "co.fs2"                %% "fs2-io"             % fs2Version,
         "com.colofabrix.scala"  %% "cuttlefish"         % cuttlefishVersion,
@@ -69,10 +69,10 @@ lazy val root =
         "org.typelevel"         %% "log4cats-core"      % log4catsVersion,
         "org.typelevel"         %% "log4cats-slf4j"     % log4catsVersion,
       ),
-      semanticdbEnabled                := true,
-      semanticdbVersion                := scalafixSemanticdb.revision,
-      assembly / mainClass             := Some("com.colofabrix.scala.homedata.Main"),
-      assembly / assemblyJarName       := s"homedata_${version.value}_${scalaVersion.value}.jar",
+      semanticdbEnabled          := true,
+      semanticdbVersion          := scalafixSemanticdb.revision,
+      assembly / mainClass       := Some("com.colofabrix.scala.homedata.Main"),
+      assembly / assemblyJarName := s"homedata_${version.value}_${scalaVersion.value}.jar",
       assembly / assemblyMergeStrategy := {
         case "module-info.class"                     => MergeStrategy.discard
         case "META-INF/versions/9/module-info.class" => MergeStrategy.discard

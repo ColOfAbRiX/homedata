@@ -161,24 +161,28 @@ final class TimeSpanPicker private (
     new TimeSpanPicker(selector, from.truncatedTo(at), to.truncatedTo(at))
 
   private def returnUpdatedSelected(date: OffsetDateTime): TimeSpanPicker =
-    selector match
+    selector match {
       case Selector.From => new TimeSpanPicker(selector, date, to)
       case Selector.To   => new TimeSpanPicker(selector, from, date)
+    }
 
   private def returnUpdatedOther(date: OffsetDateTime): TimeSpanPicker =
-    selector match
+    selector match {
       case Selector.From => new TimeSpanPicker(selector, from, date)
       case Selector.To   => new TimeSpanPicker(selector, date, to)
+    }
 
   private def getSelectedDateTime(): OffsetDateTime =
-    selector match
+    selector match {
       case Selector.From => from
       case Selector.To   => to
+    }
 
   private def getOtherDateTime(): OffsetDateTime =
-    selector match
+    selector match {
       case Selector.From => to
       case Selector.To   => from
+    }
 
   private def updateSelected(
     year: Option[Int] = None,

@@ -21,17 +21,17 @@ final case class HomedataServices(
 
 object HomedataServices {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def make(): Resource[IO, HomedataServices] =
-    for {
+    for
       _                <- Resource.eval(logger.info("Initializing HomeData services..."))
       scrapeLog        <- ScrapeLog.make[IO](HomedataConfig.config.scrapeLog.logPath)
       cuttlefishClient <- CuttlefishClient.make[IO]()
       timefluxClient   <- TimefluxClient.make[IO](InfluxConfig.clientConfig)
       tadoClient       <- Tado4sClient.make[IO]()
       resources         = HomedataServices(scrapeLog, cuttlefishClient, timefluxClient, tadoClient)
-    } yield resources
+    yield resources
 
 }

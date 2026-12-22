@@ -21,7 +21,7 @@ import scala.jdk.CollectionConverters._
 
 object Main extends IOUnitDeclineApp {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   override def name: String =

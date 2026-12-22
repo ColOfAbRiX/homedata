@@ -20,12 +20,14 @@ final case class InfluxConfig(
 object InfluxConfig {
 
   given ConfigReader[OrgName] =
-    ConfigReader.fromString: str =>
+    ConfigReader.fromString { str =>
       Right(OrgName(str))
+    }
 
   given ConfigReader[AuthToken] =
-    ConfigReader.fromString: str =>
+    ConfigReader.fromString { str =>
       Right(AuthToken(str))
+    }
 
   val config: InfluxConfig =
     ConfigSource

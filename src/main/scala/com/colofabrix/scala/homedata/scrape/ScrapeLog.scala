@@ -43,7 +43,7 @@ final class ScrapeLog[F[_]: Async] private (
 
   def logEntry(service: ScrapeService, timestamp: OffsetDateTime, entityId: String): F[Unit] =
     val entry = ScrapeEntry(service, timestamp.withOffsetSameInstant(ZoneOffset.UTC), entityId)
-    
+
     if entries.add(entry) then
       logger.trace(s"Queueing Scrape Log entry ${entry}") >>
       writeQueue.offer(entry)
@@ -137,7 +137,7 @@ object ScrapeLog {
       }
 
   private def parseLine(line: String): Option[ScrapeEntry] =
-    line.trim match
+    line.trim match {
       case LinePattern(svc, ts, id) =>
         ScrapeService
           .values
@@ -148,5 +148,6 @@ object ScrapeLog {
           }
       case _ =>
         None
+    }
 
 }

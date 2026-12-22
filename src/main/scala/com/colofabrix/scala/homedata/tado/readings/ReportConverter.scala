@@ -14,7 +14,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 
 object ReportConverter {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def convert(room: String, report: DayReportResponse): IO[Vector[TadoReading]] =

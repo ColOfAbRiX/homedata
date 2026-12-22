@@ -12,13 +12,10 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.time.OffsetDateTime
 import scala.concurrent.duration.*
 
-final class InfluxWriter(
-  timefluxClient: TimefluxClient[IO],
-  scrapeLog: ScrapeLog[IO],
-  orgId: String,
-) extends TimefluxDSL {
+final class InfluxWriter(timefluxClient: TimefluxClient[IO], scrapeLog: ScrapeLog[IO], orgId: String)
+  extends TimefluxDSL {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def write(values: fs2.Stream[IO, DataEntry]*): IO[Unit] =
@@ -56,7 +53,7 @@ final class InfluxWriter(
 
 object InfluxWriter extends TimefluxDSL {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   private lazy val orgName =

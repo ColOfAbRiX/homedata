@@ -26,12 +26,14 @@ object TadoDataStore {
   def apply(from: OffsetDateTime, to: OffsetDateTime, reading: TadoReading): TadoDataStore =
     TimeSlots[TadoReading](TimeResolution, from, to, reading)
 
-  given Monoid[TadoDataStore] with
+  given Monoid[TadoDataStore] with {
 
     def empty: TadoDataStore =
       TadoDataStore()
 
     def combine(x: TadoDataStore, y: TadoDataStore): TadoDataStore =
       TimeSlots.given_Semigroup_TimeSlots[TadoReading].combine(x, y)
+
+  }
 
 }

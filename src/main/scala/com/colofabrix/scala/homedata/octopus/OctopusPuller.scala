@@ -26,7 +26,7 @@ final class OctopusPuller private (
     case Gas         extends OctopusProduct("gas")
   }
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def pullGasReadings(from: OffsetDateTime, to: OffsetDateTime): fs2.Stream[IO, DataEntry] =
@@ -157,7 +157,7 @@ final class OctopusPuller private (
 
 object OctopusPuller {
 
-  implicit private val logger: Logger[IO] =
+  private given logger: Logger[IO] =
     Slf4jLogger.getLogger[IO]
 
   def apply(cuttlefishClient: CuttlefishClient[IO], scrapeLog: ScrapeLog[IO]): IO[OctopusPuller] =

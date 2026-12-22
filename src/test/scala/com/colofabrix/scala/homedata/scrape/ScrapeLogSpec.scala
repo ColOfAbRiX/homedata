@@ -12,17 +12,19 @@ final class ScrapeLogSpec extends AnyFreeSpecLike with Matchers with IOValues {
   "ScrapeLog" - {
 
     "ignore duplicate entries" in {
-      val path = Files.createTempFile("homedata-scrape-log-", ".log")
+      val path      = Files.createTempFile("homedata-scrape-log-", ".log")
       val timestamp = OffsetDateTime.parse("2026-12-21T09:00:00Z")
 
       val size =
-        ScrapeLog.make[IO](path).use { log =>
-          for
-            _ <- log.logEntry(ScrapeService.Tado, timestamp, "Living Room")
-            _ <- log.logEntry(ScrapeService.Tado, timestamp, "Living Room")
-            _ <- log.logEntry(ScrapeService.Tado, timestamp, "Office")
-          yield log.size
-        }.result()
+        ScrapeLog.make[IO](path)
+          .use { log =>
+            for
+              _ <- log.logEntry(ScrapeService.Tado, timestamp, "Living Room")
+              _ <- log.logEntry(ScrapeService.Tado, timestamp, "Living Room")
+              _ <- log.logEntry(ScrapeService.Tado, timestamp, "Office")
+            yield log.size
+          }
+          .result()
 
       size shouldBe 2
       Files.deleteIfExists(path)

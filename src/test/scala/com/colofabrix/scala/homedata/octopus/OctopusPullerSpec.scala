@@ -13,25 +13,24 @@ final class OctopusPullerSpec extends AnyFreeSpecLike with Matchers with IOValue
   "OctopusPuller.pagedConsumption" - {
 
     "fetch every page" in {
-      val pages = Map(
-        1 -> Vector(1.0, 2.0),
-        2 -> Vector(3.0, 4.0),
-        3 -> Vector(5.0),
-      )
+      val pages =
+        Map(
+          1 -> Vector(1.0, 2.0),
+          2 -> Vector(3.0, 4.0),
+          3 -> Vector(5.0),
+        )
 
       val (requested, values) =
         (for
-          pacer <- PagePacer.make(100000.0)
-          ref   <- Ref.of[IO, List[Int]](Nil)
-          fetch = (page: Int) =>
-            ref.update(_ :+ page) >>
-              pageResponse(5, pages(page))
-          readings <- OctopusPuller
-            .pagedConsumption[Int](0, (_, page) => IO.pure(page), fetch, pacer)
-            .compile
-            .toVector
+          pacer     <- PagePacer.make(100000.0)
+          ref       <- Ref.of[IO, List[Int]](Nil)
+          fetch      = (page: Int) =>
+                         ref.update(_ :+ page) >>
+                         pageResponse(5, pages(page))
+          readings  <- OctopusPuller.pagedConsumption[Int](0, (_, page) => IO.pure(page), fetch, pacer).compile.toVector
           requested <- ref.get
-        yield (requested, readings.map(_.consumption.value))).result()
+        yield
+          (requested, readings.map(_.consumption.value))).result()
 
       requested shouldBe List(1, 2, 3)
       values shouldBe Vector(1.0, 2.0, 3.0, 4.0, 5.0)
@@ -48,7 +47,8 @@ final class OctopusPullerSpec extends AnyFreeSpecLike with Matchers with IOValue
           start <- IO.monotonic
           _     <- List.fill(3)(()).traverse_(_ => pacer.acquire)
           end   <- IO.monotonic
-        yield (end - start).toMillis).result()
+        yield
+          (end - start).toMillis).result()
 
       elapsedMillis should be >= 80L
     }
