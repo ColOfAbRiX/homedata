@@ -21,21 +21,14 @@ val scalatestVersion      = "3.2.20"
 val tado4sVersion         = "2.0.0"
 val timefluxVersion       = "2.0.0"
 
+val dockerJdkVersion = "25.0.3_9"
+
 Global / run / fork           := true
 Global / onChangedBuildSource := ReloadOnSourceChanges
 
 Global / tpolecatExcludeOptions ++= Set(ScalacOptions.warnUnusedLocals)
 Global / tpolecatExcludeOptions ++= Set(ScalacOptions.warnUnusedImports)
 Test / tpolecatScalacOptions    := Set.empty
-
-addCommandAlias(
-  "styleApply",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll; session clear; dixtraFormatAll",
-)
-addCommandAlias(
-  "styleCheck",
-  "; set ThisBuild / scalacOptions += \"-Wunused:all\"; scalafixEnable; scalafixAll --check; session clear; dixtraCheckAll",
-)
 
 lazy val root =
   project
@@ -78,4 +71,5 @@ lazy val root =
         case "META-INF/versions/9/module-info.class" => MergeStrategy.discard
         case path                                    => (ThisBuild / assemblyMergeStrategy).value(path)
       },
+      DockerImage.settings(dockerJdkVersion),
     )

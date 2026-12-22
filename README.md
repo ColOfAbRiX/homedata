@@ -21,8 +21,7 @@ homedata/
 ├── src/main/                  # Main application source
 ├── docker/
 │   ├── docker-compose.yml     # Full stack (homedata + InfluxDB + Grafana)
-│   ├── Dockerfile             # Docker image build
-│   ├── build.sh               # Docker build script
+│   ├── Dockerfile             # Docker runtime image
 │   └── config/                # Configuration files for docker deployment
 │       ├── homedata/application.conf
 │       ├── influxdb/
@@ -120,8 +119,7 @@ docker-compose up -d
 ### Build the Docker image
 
 ```bash
-cd docker
-./build.sh
+sbt dockerImage
 ```
 
 ### Services
